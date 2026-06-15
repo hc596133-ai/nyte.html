@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYTE</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: 'MapoFlower';
+    src: url('./MapoFlowerIsland.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --cream: #f0ebe2;
+    --cream-dark: #e8e1d6;
+    --ink: #1a1612;
+    --ink-mid: #3d3730;
+    --ink-light: #6b6258;
+    --ink-faint: #a89e94;
+    --rule: rgba(26,22,18,0.12);
+  }
+  body {
+    background: #d6cfc5;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    font-family: 'EB Garamond', Georgia, serif;
+  }
+  .phone {
+    width: 375px; height: 720px;
+    background: var(--cream);
+    border-radius: 44px; overflow: hidden; position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.08);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0;
+    display: none; flex-direction: column;
+  }
+  .screen.active { display: flex; }
+  .status-bar {
+    height: 44px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 28px; flex-shrink: 0;
+  }
+  .status-time { font-size: 11px; letter-spacing: 1px; color: var(--ink-light); }
+  .status-icons { font-size: 10px; color: var(--ink-light); letter-spacing: 2px; }
+  .home-header {
+    padding: 8px 28px 20px; border-bottom: 0.5px solid var(--rule);
+    display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+  }
+  .wordmark {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px; font-weight: 300; letter-spacing: 10px; color: var(--ink); text-transform: uppercase;
+  }
+  .header-day { font-family: 'MapoFlower', sans-serif; font-size: 10px; color: var(--ink-faint); }
+  .home-body {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 0 28px; gap: 32px;
+  }
+  .ring-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .ring-center-text { position: absolute; text-align: center; }
+  .ring-center-text .big {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px; font-weight: 300; color: var(--ink); line-height: 1;
+  }
+  .ring-center-text .small {
+    font-family: 'MapoFlower', sans-serif;
+    font-size: 9px; letter-spacing: 3px; color: var(--ink-faint); margin-top: 4px;
+  }
+  .stats-row {
+    width: 100%; display: grid; grid-template-columns: 1fr 0.5px 1fr 0.5px 1fr;
+    border-top: 0.5px solid var(--rule); border-bottom: 0.5px solid var(--rule); padding: 16px 0;
+  }
+  .stat-divider { background: var(--rule); }
+  .stat { text-align: center; padding: 0 12px; }
+  .stat .val { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; color: var(--ink); line-height: 1; }
+  .stat .lbl { font-family: 'MapoFlower', sans-serif; font-size: 9px; color: var(--ink-faint); margin-top: 4px; }
+  .home-cta { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .btn-primary {
+    width: 100%; padding: 15px; background: var(--ink); border: none;
+    color: var(--cream); font-family: 'MapoFlower', sans-serif;
+    font-size: 12px; letter-spacing: 2px; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--ink-mid); }
+  .btn-secondary {
+    width: 100%; padding: 15px; background: transparent;
+    border: 0.5px solid var(--rule); color: var(--ink-faint);
+    font-family: 'MapoFlower', sans-serif; font-size: 12px; letter-spacing: 2px; cursor: pointer;
+  }
+  .bottom-nav {
+    height: 60px; border-top: 0.5px solid var(--rule);
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 0 20px; flex-shrink: 0; background: var(--cream);
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 8px 16px; }
+  .nav-icon { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+  .nav-icon svg { width: 16px; height: 16px; }
+  .nav-label { font-family: 'MapoFlower', sans-serif; font-size: 8px; color: var(--ink-faint); }
+  .nav-item.active .nav-label { color: var(--ink); }
+  .cam-header {
+    padding: 8px 28px 16px; border-bottom: 0.5px solid var(--rule);
+    display: flex; justify-content: space-between; align-items: baseline; flex-shrink: 0;
+  }
+  .cam-back-btn {
+    font-family: 'MapoFlower', sans-serif; font-size: 10px;
+    color: var(--ink-faint); background: none; border: none; cursor: pointer; padding: 0;
+  }
+  .cam-title {
+    font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 300;
+    letter-spacing: 4px; color: var(--ink); text-transform: uppercase;
+  }
+  .cam-day { font-family: 'MapoFlower', sans-serif; font-size: 10px; color: var(--ink-faint); }
+  .cam-view { flex: 1; position: relative; overflow: hidden; background: var(--cream-dark); }
+  #cam-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  #cam-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .cam-hint {
+    position: absolute; bottom: 20px; left: 0; right: 0; text-align: center;
+    font-family: 'MapoFlower', sans-serif; font-size: 9px; letter-spacing: 2px; color: var(--ink-faint);
+    transition: opacity 0.8s; pointer-events: none;
+  }
+  .cam-error {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center; font-family: 'MapoFlower', sans-serif;
+    font-size: 11px; color: var(--ink-faint); line-height: 1.8; display: none;
+  }
+  .cam-footer {
+    padding: 20px 28px; border-top: 0.5px solid var(--rule);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; gap: 40px; background: var(--cream);
+  }
+  .shutter-outer {
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 0.5px solid var(--ink-light);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .shutter-outer:hover { border-color: var(--ink); }
+  .shutter-inner { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); }
+  .cam-side-btn {
+    font-family: 'MapoFlower', sans-serif; font-size: 9px;
+    color: var(--ink-faint); background: none; border: none; cursor: pointer;
+  }
+  .result-header { padding: 8px 28px 16px; border-bottom: 0.5px solid var(--rule); flex-shrink: 0; }
+  .result-label { font-family: 'MapoFlower', sans-serif; font-size: 9px; letter-spacing: 2px; color: var(--ink-faint); margin-bottom: 4px; }
+  .result-date { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; color: var(--ink); letter-spacing: 2px; }
+  .result-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; gap: 24px; }
+  .result-photo-wrap { width: 240px; height: 240px; border: 0.5px solid var(--rule); position: relative; overflow: hidden; }
+  #result-canvas { width: 100%; height: 100%; display: block; }
+  .result-caption { font-family: 'MapoFlower', sans-serif; font-size: 12px; color: var(--ink-light); text-align: center; line-height: 2.0; }
+  .result-caption strong { color: var(--ink); font-weight: normal; }
+  .result-footer { padding: 16px 28px 28px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; border-top: 0.5px solid var(--rule); }
+  .gallery-header {
+    padding: 8px 28px 20px; border-bottom: 0.5px solid var(--rule);
+    display: flex; justify-content: space-between; align-items: baseline; flex-shrink: 0;
+  }
+  .gallery-body { flex: 1; overflow-y: auto; padding: 20px 20px 0; }
+  .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 20px; }
+  .gallery-item {
+    aspect-ratio: 1; border: 0.5px solid var(--rule); overflow: hidden;
+    cursor: pointer; position: relative; background: var(--cream-dark);
+  }
+  .gallery-item .gallery-day {
+    position: absolute; bottom: 6px; left: 8px;
+    font-family: 'MapoFlower', sans-serif; font-size: 8px;
+    color: rgba(26,22,18,0.5); letter-spacing: 1px;
+  }
+  .gallery-empty {
+    grid-column: 1 / -1; text-align: center;
+    font-family: 'MapoFlower', sans-serif; font-size: 11px;
+    color: var(--ink-faint); line-height: 2; padding: 40px 0;
+  }
+
+  /* 반지 페이지 */
+  .ring-select {
+    width: 100%; padding: 8px 6px;
+    border: 0.5px solid var(--rule); background: var(--cream);
+    font-family: 'MapoFlower', sans-serif; font-size: 9px; color: var(--ink);
+    appearance: none; -webkit-appearance: none; cursor: pointer;
+  }
+  .ring-select-label {
+    font-family: 'MapoFlower', sans-serif; font-size: 8px;
+    color: var(--ink-faint); letter-spacing: 1px; margin-bottom: 4px;
+  }
+  .ring-card {
+    background: var(--cream); border: 0.5px solid var(--rule);
+    padding: 14px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ring-card-name {
+    font-family: 'Cormorant Garamond', serif; font-size: 13px; font-weight: 300;
+    color: var(--ink); letter-spacing: 2px;
+  }
+  .ring-card-num {
+    font-family: 'MapoFlower', sans-serif; font-size: 8px;
+    color: var(--ink-faint); letter-spacing: 1px;
+  }
+  .ring-card-desc {
+    font-family: 'MapoFlower', sans-serif; font-size: 8px;
+    color: var(--ink-faint); line-height: 1.7; margin-top: 2px;
+  }
+
+  .flash { position: absolute; inset: 0; background: var(--cream); opacity: 0; pointer-events: none; z-index: 100; transition: opacity 0.08s; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="flash" id="flash"></div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="status-bar"><span class="status-time">9:41</span><span class="status-icons">●●●</span></div>
+    <div class="home-header">
+      <div class="wordmark">NYTE</div>
+      <div class="header-day">267 / 365</div>
+    </div>
+    <div class="home-body">
+      <div class="ring-wrap">
+        <canvas id="home-ring" width="220" height="220"></canvas>
+        <div class="ring-center-text">
+          <div class="big">267</div>
+          <div class="small">days</div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><div class="val">8,432</div><div class="lbl">걸음</div></div>
+        <div class="stat-divider"></div>
+        <div class="stat"><div class="val">74%</div><div class="lbl">에너지</div></div>
+        <div class="stat-divider"></div>
+        <div class="stat"><div class="val">127</div><div class="lbl">곡</div></div>
+      </div>
+      <div class="home-cta">
+        <button class="btn-primary" onclick="openCamera()">오늘을 기록하다</button>
+        <button class="btn-secondary" onclick="goTo('screen-ring')">나의 나이테 보기</button>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="goTo('screen-home')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#1a1612" stroke-width="0.8"/><circle cx="8" cy="8" r="3.5" stroke="#1a1612" stroke-width="0.8"/><circle cx="8" cy="8" r="1" fill="#1a1612"/></svg></div>
+        <div class="nav-label">나이테</div>
+      </div>
+      <div class="nav-item" onclick="openCamera()">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="10" rx="1.5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="9" r="3" stroke="#a89e94" stroke-width="0.8"/><path d="M5.5 4L6.5 2h3l1 2" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">기록</div>
+      </div>
+      <div class="nav-item" onclick="goTo('screen-gallery')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/><rect x="9" y="2" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/><rect x="2" y="9" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/><rect x="9" y="9" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">사진첩</div>
+      </div>
+      <div class="nav-item" onclick="goTo('screen-ring')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="8" r="2.5" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">반지</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMERA -->
+  <div class="screen" id="screen-camera">
+    <div class="status-bar"><span class="status-time">9:41</span><span class="status-icons">●●●</span></div>
+    <div class="cam-header">
+      <button class="cam-back-btn" onclick="closeCamera()">← 나이테</button>
+      <div class="cam-title">기록</div>
+      <div class="cam-day">Day 267</div>
+    </div>
+    <div class="cam-view" id="cam-view">
+      <video id="cam-video" autoplay playsinline muted></video>
+      <canvas id="cam-canvas"></canvas>
+      <div class="cam-hint" id="cam-hint">화면을 터치하세요</div>
+      <div class="cam-error" id="cam-error">카메라에 접근할 수 없습니다.<br>브라우저 권한을 확인해주세요.</div>
+    </div>
+    <div class="cam-footer">
+      <button class="cam-side-btn" onclick="flipCamera()">전환</button>
+      <div class="shutter-outer" onclick="takePhoto()"><div class="shutter-inner"></div></div>
+      <button class="cam-side-btn">필터</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen" id="screen-result">
+    <div class="status-bar"><span class="status-time">9:41</span><span class="status-icons">●●●</span></div>
+    <div class="result-header">
+      <div class="result-label">오늘의 기록</div>
+      <div class="result-date" id="result-date-text">2024년 267번째 날</div>
+    </div>
+    <div class="result-body">
+      <div class="result-photo-wrap">
+        <canvas id="result-canvas" width="480" height="480"></canvas>
+      </div>
+      <div class="result-caption">
+        오늘 당신은 <strong>8,432보</strong>를 걸었고<br>
+        음악을 <strong>4시간 12분</strong> 들었습니다.<br>
+        오늘의 나이테는 <strong>굵고 선명합니다.</strong>
+      </div>
+    </div>
+    <div class="result-footer">
+      <button class="btn-primary" onclick="saveAndHome()">저장하기</button>
+      <button class="btn-secondary" onclick="openCamera()">다시 찍기</button>
+    </div>
+  </div>
+
+  <!-- GALLERY -->
+  <div class="screen" id="screen-gallery">
+    <div class="status-bar"><span class="status-time">9:41</span><span class="status-icons">●●●</span></div>
+    <div class="gallery-header">
+      <div class="wordmark">사진첩</div>
+      <div class="header-day" id="gallery-count">0장</div>
+    </div>
+    <div class="gallery-body">
+      <div class="gallery-grid" id="gallery-grid">
+        <div class="gallery-empty">아직 기록이 없습니다.<br>오늘의 나이테를 찍어보세요.</div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="goTo('screen-home')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="8" r="3.5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="8" r="1" fill="#a89e94"/></svg></div>
+        <div class="nav-label">나이테</div>
+      </div>
+      <div class="nav-item" onclick="openCamera()">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="10" rx="1.5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="9" r="3" stroke="#a89e94" stroke-width="0.8"/><path d="M5.5 4L6.5 2h3l1 2" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">기록</div>
+      </div>
+      <div class="nav-item active">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" stroke="#1a1612" stroke-width="0.8"/><rect x="9" y="2" width="5" height="5" stroke="#1a1612" stroke-width="0.8"/><rect x="2" y="9" width="5" height="5" stroke="#1a1612" stroke-width="0.8"/><rect x="9" y="9" width="5" height="5" stroke="#1a1612" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">사진첩</div>
+      </div>
+      <div class="nav-item" onclick="goTo('screen-ring')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="8" r="2.5" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">반지</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RING PAGE -->
+  <div class="screen" id="screen-ring">
+    <div class="status-bar"><span class="status-time">9:41</span><span class="status-icons">●●●</span></div>
+    <div class="gallery-header">
+      <div class="wordmark">나의 반지</div>
+      <div class="header-day">267 / 365</div>
+    </div>
+
+    <!-- 옵션 -->
+    <div style="padding:14px 20px;border-bottom:0.5px solid var(--rule);flex-shrink:0;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div>
+          <div class="ring-select-label">소재</div>
+          <select class="ring-select" id="sel-material" onchange="updatePrice()">
+            <option value="230000">스털링 실버</option>
+            <option value="380000">14k 골드필</option>
+            <option value="520000">화이트골드</option>
+          </select>
+        </div>
+        <div>
+          <div class="ring-select-label">호수</div>
+          <select class="ring-select">
+            <option>9호</option><option>10호</option><option selected>11호</option>
+            <option>12호</option><option>13호</option><option>14호</option>
+          </select>
+        </div>
+        <div>
+          <div class="ring-select-label">마감</div>
+          <select class="ring-select">
+            <option>무광</option><option>유광</option><option>헤어라인</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;">
+        <div style="font-family:'MapoFlower',sans-serif;font-size:8px;color:var(--ink-faint);">예상 가격</div>
+        <div id="price-display" style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:var(--ink);">₩ 230,000</div>
+      </div>
+    </div>
+
+    <!-- 디자인 보기 버튼 -->
+    <div style="padding:10px 20px;border-bottom:0.5px solid var(--rule);flex-shrink:0;">
+      <button onclick="toggleDesigns()" id="design-btn"
+        style="width:100%;padding:11px;background:transparent;border:0.5px solid var(--ink-faint);color:var(--ink-faint);font-family:'MapoFlower',sans-serif;font-size:10px;letter-spacing:2px;cursor:pointer;">
+        디자인 보기
+      </button>
+    </div>
+
+    <!-- 디자인 카드 -->
+    <div id="design-cards" style="display:none;flex:1;overflow-y:auto;padding:14px 14px 0;">
+      <div id="card-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:16px;"></div>
+    </div>
+
+    <!-- 진행률 기본 뷰 -->
+    <div id="ring-progress" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 28px;gap:16px;">
+      <canvas id="ring-page-canvas" width="200" height="200"></canvas>
+      <div style="text-align:center;">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;color:var(--ink);letter-spacing:3px;">Annual Ring 2024</div>
+        <div style="font-family:'MapoFlower',sans-serif;font-size:9px;color:var(--ink-faint);margin-top:6px;line-height:1.8;">267일의 기록이 새겨지고 있습니다.<br>1년이 완성되면 반지 제작이 시작됩니다.</div>
+      </div>
+      <div style="width:100%;">
+        <div style="display:flex;justify-content:space-between;font-family:'MapoFlower',sans-serif;font-size:9px;color:var(--ink-faint);margin-bottom:6px;">
+          <span>진행률</span><span style="color:var(--ink);">73.2%</span>
+        </div>
+        <div style="width:100%;height:1px;background:var(--rule);"><div style="height:1px;background:var(--ink);width:73.2%;"></div></div>
+      </div>
+      <button class="btn-secondary" style="opacity:0.45;cursor:default;font-size:10px;padding:12px;">1년 완성 후 주문 가능합니다</button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="goTo('screen-home')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="8" r="3.5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="8" r="1" fill="#a89e94"/></svg></div>
+        <div class="nav-label">나이테</div>
+      </div>
+      <div class="nav-item" onclick="openCamera()">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="10" rx="1.5" stroke="#a89e94" stroke-width="0.8"/><circle cx="8" cy="9" r="3" stroke="#a89e94" stroke-width="0.8"/><path d="M5.5 4L6.5 2h3l1 2" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">기록</div>
+      </div>
+      <div class="nav-item" onclick="goTo('screen-gallery')">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/><rect x="9" y="2" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/><rect x="2" y="9" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/><rect x="9" y="9" width="5" height="5" stroke="#a89e94" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">사진첩</div>
+      </div>
+      <div class="nav-item active">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="#1a1612" stroke-width="0.8"/><circle cx="8" cy="8" r="2.5" stroke="#1a1612" stroke-width="0.8"/></svg></div>
+        <div class="nav-label">반지</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const INK = '26,22,18';
+const CREAM = '240,235,226';
+let animId = null;
+let ripples = [];
+let hintHidden = false;
+let videoStream = null;
+let facingMode = 'environment';
+let savedPhotos = [];
+let designsVisible = false;
+
+// 반지 디자인 데이터
+const RING_DESIGNS = [
+  { id: 0, num: '#267', name: 'ANNUAL', desc: '나이테의 단면을 그대로 옮긴 형태. 두께의 변화가 1년의 리듬을 새긴다.' },
+  { id: 1, num: '#074', name: 'ORBIT',  desc: '안과 밖이 비대칭으로 흐르는 구조. 일상의 불균형이 곡선으로 남는다.' },
+  { id: 2, num: '#043', name: 'PLANE',  desc: '납작하고 넓은 밴드. 표면에 나이테 결이 미세하게 새겨진다.' },
+  { id: 3, num: '#050', name: 'TRIPLE', desc: '세 겹의 링이 하나로 묶인 구조. 겹겹이 쌓인 시간을 형태로 표현했다.' },
+  { id: 4, num: '#538', name: 'SOLID',  desc: '두껍고 육중한 실린더 형태. 무게감 자체가 1년의 밀도를 말한다.' },
+  { id: 5, num: '#522', name: 'LOOP',   desc: '가느다란 선이 동심원을 이루는 형태. 나이테의 가장 순수한 추상.' },
+];
+
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  if (screenId === 'screen-gallery') renderGallery();
+  if (screenId === 'screen-ring') initRingPage();
+}
+
+function updatePrice() {
+  const val = document.getElementById('sel-material').value;
+  document.getElementById('price-display').textContent = '₩ ' + Number(val).toLocaleString();
+}
+
+function toggleDesigns() {
+  designsVisible = !designsVisible;
+  const cards = document.getElementById('design-cards');
+  const progress = document.getElementById('ring-progress');
+  const btn = document.getElementById('design-btn');
+  if (designsVisible) {
+    cards.style.display = 'block';
+    progress.style.display = 'none';
+    btn.textContent = '진행률 보기';
+    btn.style.color = 'var(--ink)';
+    btn.style.borderColor = 'var(--ink)';
+    renderDesignCards();
+  } else {
+    cards.style.display = 'none';
+    progress.style.display = 'flex';
+    btn.textContent = '디자인 보기';
+    btn.style.color = 'var(--ink-faint)';
+    btn.style.borderColor = 'var(--ink-faint)';
+  }
+}
+
+function renderDesignCards() {
+  const grid = document.getElementById('card-grid');
+  if (grid.children.length > 0) return;
+  RING_DESIGNS.forEach(d => {
+    const card = document.createElement('div');
+    card.className = 'ring-card';
+
+    const cv = document.createElement('canvas');
+    cv.width = 130; cv.height = 130;
+    cv.style.cssText = 'width:100%;display:block;';
+    card.appendChild(cv);
+
+    const num = document.createElement('div');
+    num.className = 'ring-card-num';
+    num.textContent = d.num;
+    card.appendChild(num);
+
+    const name = document.createElement('div');
+    name.className = 'ring-card-name';
+    name.textContent = d.name;
+    card.appendChild(name);
+
+    const desc = document.createElement('div');
+    desc.className = 'ring-card-desc';
+    desc.textContent = d.desc;
+    card.appendChild(desc);
+
+    grid.appendChild(card);
+    drawDesignRing(cv, d.id);
+  });
+}
+
+// 6가지 반지 디자인 그리기
+function drawDesignRing(canvas, type) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  ctx.clearRect(0, 0, W, H);
+
+  const shadow = () => {
+    ctx.shadowColor = 'rgba(26,22,18,0.15)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 5;
+  };
+  const noShadow = () => {
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  };
+  const metalGrad = (x1,y1,r1,x2,y2,r2) => {
+    const g = ctx.createRadialGradient(x1,y1,r1,x2,y2,r2);
+    g.addColorStop(0,   '#e8e4dc');
+    g.addColorStop(0.35,'#d0cbc2');
+    g.addColorStop(0.7, '#bab4ac');
+    g.addColorStop(1,   '#a8a29a');
+    return g;
+  };
+
+  if (type === 0) {
+    // ANNUAL — 유기적 두께 변화 링
+    const segs = 360, base = 36;
+    const thick = [];
+    for (let i = 0; i < segs; i++) {
+      thick.push(5 + Math.sin(i*0.04)*3.5 + Math.sin(i*0.11)*2 + Math.sin(i*0.07+1.2)*1.5);
+    }
+    ctx.save(); shadow();
+    ctx.beginPath();
+    for (let i = 0; i < segs; i++) {
+      const a = (i/segs)*Math.PI*2-Math.PI/2;
+      const r = base + thick[i];
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r) : ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+    }
+    ctx.closePath();
+    for (let i = segs-1; i >= 0; i--) {
+      const a = (i/segs)*Math.PI*2-Math.PI/2;
+      const r = base - thick[i]*0.28;
+      ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = metalGrad(cx-10,cy-10,5,cx,cy,55);
+    ctx.fill('evenodd');
+    ctx.restore(); noShadow();
+    ctx.beginPath();
+    for (let i = 0; i < segs; i++) {
+      const a = (i/segs)*Math.PI*2-Math.PI/2;
+      const r = base + thick[i]*0.75;
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r) : ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(255,252,245,0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+  } else if (type === 1) {
+    // ORBIT — 비대칭 타원형
+    ctx.save(); shadow();
+    ctx.beginPath();
+    ctx.ellipse(cx-4, cy+3, 42, 36, -0.3, 0, Math.PI*2);
+    ctx.fillStyle = metalGrad(cx-15,cy-10,5,cx,cy,55);
+    ctx.fill();
+    ctx.restore(); noShadow();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.ellipse(cx-4, cy+3, 28, 23, -0.3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(cx-4, cy+3, 42, 36, -0.3, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(255,252,245,0.4)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+  } else if (type === 2) {
+    // PLANE — 납작 와이드 밴드
+    ctx.save(); shadow();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 40, 0, Math.PI*2);
+    ctx.fillStyle = metalGrad(cx-12,cy-12,4,cx,cy,55);
+    ctx.fill();
+    ctx.restore(); noShadow();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 28, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    // 나이테 결 텍스처
+    ctx.save(); ctx.globalAlpha = 0.06;
+    for (let r = 29; r < 40; r += 2.2) {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(26,22,18,1)'; ctx.lineWidth = 0.6; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx,cy,40,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,252,245,0.45)'; ctx.lineWidth=0.8; ctx.stroke();
+
+  } else if (type === 3) {
+    // TRIPLE — 3중 링
+    const radii = [44, 36, 28];
+    radii.forEach((r, i) => {
+      ctx.save(); shadow();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.fillStyle = metalGrad(cx-10,cy-10,3,cx,cy,r+5);
+      ctx.fill();
+      ctx.restore(); noShadow();
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath(); ctx.arc(cx, cy, r-5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,252,245,0.35)'; ctx.lineWidth=0.6; ctx.stroke();
+    });
+
+  } else if (type === 4) {
+    // SOLID — 두꺼운 실린더
+    ctx.save(); shadow();
+    ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI*2);
+    ctx.fillStyle = metalGrad(cx-14,cy-14,6,cx,cy,58);
+    ctx.fill();
+    ctx.restore(); noShadow();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    // 측면 깊이 표현
+    ctx.save(); ctx.globalAlpha = 0.12;
+    ctx.beginPath(); ctx.arc(cx,cy,33,0,Math.PI*2);
+    ctx.strokeStyle='rgba(26,22,18,1)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx,cy,42,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,252,245,0.5)'; ctx.lineWidth=1; ctx.stroke();
+
+  } else if (type === 5) {
+    // LOOP — 가는 동심원
+    const radii = [44, 38, 32, 26];
+    radii.forEach(r => {
+      ctx.save(); ctx.shadowColor='rgba(26,22,18,0.1)'; ctx.shadowBlur=4; ctx.shadowOffsetY=2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.strokeStyle = metalGrad(cx-10,cy-10,3,cx,cy,r+3);
+      ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,252,245,0.4)'; ctx.lineWidth=0.5; ctx.stroke();
+    });
+  }
+}
+
+// 유기적 3D 반지
+function drawOrganicRing(canvas, cx, cy, scale) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const segs = 360, base = 80 * scale;
+  const thick = [];
+  for (let i = 0; i < segs; i++) {
+    const t = Math.sin(i*0.04)*0.4 + Math.sin(i*0.11)*0.25 + Math.sin(i*0.07+1.2)*0.2 + Math.sin(i*0.02+0.5)*0.15;
+    thick.push(10*scale + t*9*scale);
+  }
+  ctx.save();
+  ctx.shadowColor='rgba(26,22,18,0.18)'; ctx.shadowBlur=28*scale; ctx.shadowOffsetX=6*scale; ctx.shadowOffsetY=10*scale;
+  ctx.beginPath();
+  for (let i = 0; i < segs; i++) {
+    const a=(i/segs)*Math.PI*2-Math.PI/2, r=base+thick[i];
+    i===0 ? ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r) : ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+  }
+  ctx.closePath();
+  for (let i = segs-1; i >= 0; i--) {
+    const a=(i/segs)*Math.PI*2-Math.PI/2, r=base-thick[i]*0.3;
+    ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+  }
+  ctx.closePath();
+  const g = ctx.createRadialGradient(cx-20*scale,cy-20*scale,10*scale,cx,cy,120*scale);
+  g.addColorStop(0,'#e8e4dc'); g.addColorStop(0.3,'#d4cfc6'); g.addColorStop(0.6,'#bfb9b0'); g.addColorStop(1,'#a8a29a');
+  ctx.fillStyle=g; ctx.fill('evenodd'); ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < segs; i++) {
+    const a=(i/segs)*Math.PI*2-Math.PI/2, r=base+thick[i]*0.7;
+    i===0 ? ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r) : ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+  }
+  ctx.closePath();
+  ctx.strokeStyle='rgba(255,252,245,0.6)'; ctx.lineWidth=1.5*scale; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.globalAlpha=0.07;
+  for (let ri = 0; ri < 6; ri++) {
+    ctx.beginPath();
+    for (let i = 0; i < segs; i++) {
+      const a=(i/segs)*Math.PI*2-Math.PI/2, r=base+thick[i]*0.2+(ri-3)*2.5*scale;
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r) : ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+    }
+    ctx.closePath(); ctx.strokeStyle='rgba(26,22,18,1)'; ctx.lineWidth=0.6*scale; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function initHomeRing() { drawOrganicRing(document.getElementById('home-ring'), 110, 110, 0.9); }
+function initRingPage() { drawOrganicRing(document.getElementById('ring-page-canvas'), 100, 100, 0.82); }
+
+// 카메라
+function resizeCamCanvas() {
+  const view = document.getElementById('cam-view');
+  const c = document.getElementById('cam-canvas');
+  c.width = view.clientWidth; c.height = view.clientHeight;
+}
+
+async function startVideo() {
+  try {
+    if (videoStream) videoStream.getTracks().forEach(t => t.stop());
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width:{ideal:1280}, height:{ideal:720} }, audio: false
+    });
+    videoStream = stream;
+    const video = document.getElementById('cam-video');
+    video.srcObject = stream; video.style.display = 'block';
+    document.getElementById('cam-error').style.display = 'none';
+  } catch(e) {
+    document.getElementById('cam-video').style.display = 'none';
+    document.getElementById('cam-error').style.display = 'block';
+  }
+}
+
+function flipCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  startVideo();
+}
+
+function drawOverlay() {
+  const c = document.getElementById('cam-canvas');
+  const ctx = c.getContext('2d');
+  const W=c.width, H=c.height, cx=W/2, cy=H/2;
+  ctx.clearRect(0,0,W,H);
+  const RINGS=[{r:100,w:5,alpha:.8},{r:88,w:7.5,alpha:.85},{r:74,w:3.5,alpha:.65},{r:63,w:8,alpha:.9},{r:50,w:4.2,alpha:.7},{r:39,w:6,alpha:.75},{r:28,w:2.8,alpha:.55},{r:18,w:5.5,alpha:.82}];
+  RINGS.forEach(({r,w,alpha})=>{
+    for(let i=0;i<4;i++){
+      const off=(i-1.5)*2.5;
+      ctx.beginPath(); ctx.arc(cx,cy,r*1.15+off,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(${CREAM},${alpha*0.08})`; ctx.lineWidth=w*1.2+Math.abs(off); ctx.stroke();
+    }
+  });
+  ripples=ripples.filter(rp=>rp.life>0);
+  ripples.forEach(rp=>{
+    const sc=rp.scale||1;
+    RINGS.forEach(({r,w,alpha})=>{
+      const prog=1-rp.life/rp.maxLife, rr=r*0.75*sc+prog*70*sc, a=alpha*(rp.life/rp.maxLife)*0.28;
+      for(let i=0;i<5;i++){
+        ctx.beginPath(); ctx.arc(rp.x,rp.y,rr+i*3.5*sc,0,Math.PI*2);
+        ctx.strokeStyle=`rgba(${CREAM},${a*(1-i*0.18)})`; ctx.lineWidth=w*0.6-i*0.08; ctx.stroke();
+      }
+    });
+    rp.life--;
+  });
+  animId=requestAnimationFrame(drawOverlay);
+}
+
+async function openCamera() {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-camera').classList.add('active');
+  ripples=[]; hintHidden=false;
+  document.getElementById('cam-hint').style.opacity='1';
+  setTimeout(()=>{resizeCamCanvas();drawOverlay();},60);
+  await startVideo();
+  const c=document.getElementById('cam-canvas');
+  c.onclick=(e)=>{
+    const rect=c.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*(c.width/rect.width);
+    const y=(e.clientY-rect.top)*(c.height/rect.height);
+    if(!hintHidden){document.getElementById('cam-hint').style.opacity='0';hintHidden=true;}
+    ripples.push({x,y,life:60+Math.floor(Math.random()*40),maxLife:60+Math.floor(Math.random()*40),scale:0.4+Math.random()*0.9});
+  };
+}
+
+function closeCamera() {
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  if(videoStream){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;}
+  document.getElementById('cam-video').style.display='none';
+  goTo('screen-home');
+}
+
+function takePhoto() {
+  const flash=document.getElementById('flash');
+  flash.style.opacity='1'; setTimeout(()=>{flash.style.opacity='0';},130);
+  const video=document.getElementById('cam-video');
+  const dst=document.getElementById('result-canvas');
+  const ctx=dst.getContext('2d'); const W=480,H=480;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#e8e1d6'; ctx.fillRect(0,0,W,H);
+  if(video.readyState>=2&&video.style.display!=='none'){
+    const vw=video.videoWidth,vh=video.videoHeight;
+    const sc=Math.max(W/vw,H/vh);
+    ctx.drawImage(video,(vw-W/sc)/2,(vh-H/sc)/2,W/sc,H/sc,0,0,W,H);
+  }
+  ctx.fillStyle='rgba(240,235,226,0.2)'; ctx.fillRect(0,0,W,H);
+  const RINGS=[{r:100,w:5,alpha:.8},{r:88,w:7.5,alpha:.85},{r:74,w:3.5,alpha:.65},{r:63,w:8,alpha:.9},{r:50,w:4.2,alpha:.7},{r:39,w:6,alpha:.75},{r:28,w:2.8,alpha:.55},{r:18,w:5.5,alpha:.82}];
+  RINGS.forEach(({r,w,alpha})=>{
+    for(let i=0;i<5;i++){
+      ctx.beginPath(); ctx.arc(W/2,H/2,r*1.65+(i-2)*3,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(${CREAM},${alpha*0.55*(1-Math.abs(i-2)*0.15)})`; ctx.lineWidth=w; ctx.stroke();
+    }
+  });
+  for(let i=0;i<5000;i++){
+    ctx.fillStyle=`rgba(${INK},${Math.random()*0.018})`;
+    ctx.fillRect(Math.random()*W,Math.random()*H,1,1);
+  }
+  const vg=ctx.createRadialGradient(W/2,H/2,W*0.28,W/2,H/2,W*0.85);
+  vg.addColorStop(0,'rgba(26,22,18,0)'); vg.addColorStop(1,'rgba(26,22,18,0.22)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  if(videoStream){videoStream.getTracks().forEach(t=>t.stop());videoStream=null;}
+  document.getElementById('cam-video').style.display='none';
+  const now=new Date();
+  document.getElementById('result-date-text').textContent=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-result').classList.add('active');
+}
+
+function saveAndHome() {
+  const dataURL=document.getElementById('result-canvas').toDataURL('image/png');
+  savedPhotos.unshift({dataURL,label:`Day ${267+savedPhotos.length}`});
+  const btn=document.querySelector('.result-footer .btn-primary');
+  btn.textContent='저장되었습니다'; btn.style.background='#6b6258';
+  setTimeout(()=>{btn.textContent='저장하기';btn.style.background='';goTo('screen-home');},900);
+}
+
+function renderGallery() {
+  const grid=document.getElementById('gallery-grid');
+  const count=document.getElementById('gallery-count');
+  count.textContent=`${savedPhotos.length}장`;
+  if(savedPhotos.length===0){
+    grid.innerHTML='<div class="gallery-empty">아직 기록이 없습니다.<br>오늘의 나이테를 찍어보세요.</div>';
+    return;
+  }
+  grid.innerHTML='';
+  savedPhotos.forEach(photo=>{
+    const item=document.createElement('div'); item.className='gallery-item';
+    const img=document.createElement('img'); img.src=photo.dataURL;
+    img.style.cssText='width:100%;height:100%;object-fit:cover;display:block;';
+    const label=document.createElement('div'); label.className='gallery-day'; label.textContent=photo.label;
+    item.appendChild(img); item.appendChild(label); grid.appendChild(item);
+  });
+}
+
+initHomeRing();
+</script>
+</body>
+</html>
